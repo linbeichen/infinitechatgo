@@ -34,7 +34,7 @@ type ServiceContext struct {
 	UserModel        user.UserModel
 	UserBalanceModel user_balance.UserBalanceModel
 	ApplyFriendModel apply_friend.ApplyFriendModel
-	BalanceModel     balance_log.BalanceLogModel
+	BalanceLogModel  balance_log.BalanceLogModel
 	SessionModel     session.SessionModel
 	UserSessionModel user_session.UserSessionModel
 	FriendModel      friend.FriendModel
@@ -98,7 +98,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		UserModel:        userModel,
 		UserBalanceModel: userBalanceModel,
 		ApplyFriendModel: applyFriendModel,
-		BalanceModel:     balanceModel,
+		BalanceLogModel:  balanceModel,
 		SessionModel:     sessionModel,
 		UserSessionModel: userSessionModel,
 		FriendModel:      friendModel,

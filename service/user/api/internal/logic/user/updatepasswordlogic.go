@@ -5,11 +5,15 @@ package user
 
 import (
 	"context"
+	"errors"
 
+	"infinitechatgo/common/common"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+	"infinitechatgo/service/user/api/internal/types/constants"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
 
 type UpdatePasswordLogic struct {
@@ -26,8 +30,25 @@ func NewUpdatePasswordLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Up
 	}
 }
 
-func (l *UpdatePasswordLogic) UpdatePassword(req *types.UserUpdateRequest) error {
-	// todo: add your logic here and delete this line
+func (l *UpdatePasswordLogic) UpdatePassword(req *types.UserUpdateRequest) (string, error) {
+	user, err := l.svcCtx.UserService.GetUser(req.Account)
+	common.ThrowIf(err != nil && !errors.Is(err, sqlx.ErrNotFound), common.SystemError)
+	common.ThrowIf(user == nil, common.UserNotExists)
 
-	return nil
+	// 判断验证码是否正确
+	codeKey := ""
+	if constants.PhoneRegex.MatchString(req.Account) { // 电话号码
+		codeKey = constants.LoginCodePhonePrefix + req.Account
+	} else { // 邮箱
+		codeKey = constants.LoginCodeEmailPrefix + req.Account
+	}
+	code, err := l.svcCtx.Redis.Get(codeKey)
+	common.ThrowIf(err != nil, common.SystemError)
+	common.ThrowIf(code == "" || code != req.Code, common.LoginErrorCode)
+	common.ThrowIf(req.Password != req.ConfirmPassword, common.LoginPasswordError)
+	// 密码加密
+	encryptedPassword := l.svcCtx.UserService.EncryptPassword(req.Password)
+	user.Password = encryptedPassword
+	l.svcCtx.UserService.UpdatePassword(user)
+	return constants.SmsUpdatePasswordSuccessMsg, nil
 }

@@ -6,8 +6,10 @@ import (
 	"time"
 
 	"infinitechatgo/common/common"
+	"infinitechatgo/service/user/api/internal/types/dto"
 	"infinitechatgo/service/user/model/user_balance"
 
+	"github.com/shopspring/decimal"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 )
@@ -43,4 +45,19 @@ func (bs *BalanceService) InitializeBalance(ctx context.Context, userId int64, i
 
 	_, err = bs.UserBalanceModel.InsertTx(ctx, newUserBalance)
 	common.ThrowIfWithMsg(err != nil, common.SystemError, "初始化用户余额失败", err)
+}
+
+/**
+ * 查询用户余额
+ */
+func (bs *BalanceService) GetUserBalance(userId int64) dto.UserBalanceResponse {
+	common.ThrowIfWithMsg(userId <= 0, common.ParamsError, "用户ID不能为空")
+	// 检查是否已经存在余额记录
+	userBalance, err := bs.UserBalanceModel.FindOne(context.Background(), userId)
+	// 出现非正常情况的错误
+	common.ThrowIf(err != nil && !errors.Is(err, sqlc.ErrNotFound), common.SystemError)
+	common.ThrowIfWithMsg(userBalance == nil, common.NotFoundError, "用户余额记录不存在")
+	return dto.UserBalanceResponse{
+		Balance: decimal.NewFromInt(userBalance.Balance).Div(decimal.NewFromInt(100)).Round(2),
+	}
 }

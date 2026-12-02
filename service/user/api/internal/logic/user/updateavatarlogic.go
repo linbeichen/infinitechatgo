@@ -5,11 +5,14 @@ package user
 
 import (
 	"context"
+	"errors"
 
+	"infinitechatgo/common/common"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
 
 type UpdateAvatarLogic struct {
@@ -26,8 +29,12 @@ func NewUpdateAvatarLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Upda
 	}
 }
 
-func (l *UpdateAvatarLogic) UpdateAvatar(req *types.UpdateAvatarRequest) error {
-	// todo: add your logic here and delete this line
-
-	return nil
+func (l *UpdateAvatarLogic) UpdateAvatar(req *types.UpdateAvatarRequest) (bool, error) {
+	user, err := l.svcCtx.UserService.GetUserById(req.UserId)
+	common.ThrowIf(err != nil && !errors.Is(err, sqlx.ErrNotFound), common.SystemError)
+	if user == nil {
+		return false, common.UserNotExists
+	}
+	l.svcCtx.UserService.UpdateAvatar(context.Background(), req.UserId, req.Uri)
+	return true, nil
 }

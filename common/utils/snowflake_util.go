@@ -1,5 +1,7 @@
 package utils
 
+// 生成 64 位的唯一 ID
+
 import (
 	"log"
 	"sync"
@@ -17,7 +19,12 @@ var (
 	once sync.Once
 )
 
+/*
+ * 在首次请求 ID 时创建生成器
+ */
 func initNode() {
+	// once.Do 确保 在多个 goroutine 中也只创建一次 node
+	// 从而避免生成重复ID
 	once.Do(func() {
 		nodeID := (DataCenterID << 5) | WorkerID
 		var err error

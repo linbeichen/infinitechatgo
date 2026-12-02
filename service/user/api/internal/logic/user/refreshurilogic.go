@@ -5,6 +5,7 @@ package user
 
 import (
 	"context"
+	"strconv"
 
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
@@ -26,8 +27,8 @@ func NewRefreshUriLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Refres
 	}
 }
 
-func (l *RefreshUriLogic) RefreshUri(req *types.UserIdRequest) error {
-	// todo: add your logic here and delete this line
-
-	return nil
+func (l *RefreshUriLogic) RefreshUri(req *types.UserIdRequest) (string, error) {
+	wsServerUri := l.svcCtx.WsServerLocator.GetWsServerUri(strconv.FormatInt(req.UserId, 10))
+	l.svcCtx.Redis.Hset("wsServerUri", strconv.FormatInt(req.UserId, 10), wsServerUri)
+	return wsServerUri, nil
 }

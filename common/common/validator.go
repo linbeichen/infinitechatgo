@@ -11,12 +11,18 @@ import (
 
 var validate = validator.New()
 
+// common 包初始化时注册 customValidator
 func init() {
 	httpx.SetValidator(&customValidator{})
 }
 
 type customValidator struct{}
 
+/*
+ * @msg: 字段上配置的错误消息提示
+ * @tag: 错误的对应标签
+ * @return: 解析后的错误消息
+ */
 func parseValidationMsg(msg, tag string) string {
 	msg = strings.TrimSpace(msg)
 	if msg == "" {
@@ -61,11 +67,13 @@ func parseValidationMsg(msg, tag string) string {
 }
 
 func (c *customValidator) Validate(r *http.Request, data any) error {
+	// 检查字段值是否符合标签设定的规则，比如 validate:"min=8"，那 abc 就会校验失败
 	err := validate.Struct(data)
 	if err == nil {
 		return nil
 	}
 
+	// 检查是否是字段校验错误
 	validationErrors, ok := err.(validator.ValidationErrors)
 	if !ok {
 		return SystemError

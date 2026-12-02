@@ -6,10 +6,11 @@ package user
 import (
 	"net/http"
 
-	"github.com/zeromicro/go-zero/rest/httpx"
 	"infinitechatgo/service/user/api/internal/logic/user"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+
+	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
 func RefreshUriHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
@@ -21,11 +22,11 @@ func RefreshUriHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 
 		l := user.NewRefreshUriLogic(r.Context(), svcCtx)
-		err := l.RefreshUri(&req)
+		resp, err := l.RefreshUri(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 		} else {
-			httpx.Ok(w)
+			httpx.OkJsonCtx(r.Context(), w, resp)
 		}
 	}
 }

@@ -27,7 +27,7 @@ func NewSearchUserLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Search
 }
 
 func (l *SearchUserLogic) SearchUser(req *types.SearchUserReq) (resp *types.FriendDetailVO, err error) {
-	// todo: add your logic here and delete this line
+	resp = l.svcCtx.FriendService.SearchUserByKeyword(l.ctx, req.UserId, req.Keyword)
 
-	return
+	return resp, nil
 }

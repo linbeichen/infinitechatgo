@@ -11,5 +11,6 @@ const (
 	AccessTokenKeyPrefix      = "access_token:"
 	RefreshTokenKeyPrefix     = "refresh_token:"
 	UserRefreshTokenKeyPrefix = "user:refresh:"
+	UserAccessTokenKeyPrefix  = "user:access:token"
 	TokenSecretKey            = "6J8v9C2gX5qR1tY7zUw3eD0fA4bK7hN2mP5lO9iI1jG6kL8nV4cB3yT0xQ"
 )

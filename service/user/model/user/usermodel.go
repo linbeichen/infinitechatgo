@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"infinitechatgo/common/txctx"
+	"strconv"
 
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -20,6 +21,10 @@ type (
 		InsertTx(ctx context.Context, data *User) (sql.Result, error)
 		UpdateTx(ctx context.Context, data *User) error
 		DeleteTx(ctx context.Context, userId int64) error
+		// 根据用户ID 更新密码
+		UpdatePasswordByUserId(ctx context.Context, data *User) error
+		// 根据用户ID 更新头像
+		UpdateAvatarByUserId(ctx context.Context, id int64, uri string) error
 	}
 
 	customUserModel struct {
@@ -60,4 +65,26 @@ func (m *customUserModel) DeleteTx(ctx context.Context, userId int64) error {
 		return err
 	}
 	return m.Delete(ctx, userId)
+}
+
+func (m *customUserModel) UpdateAvatarByUserId(ctx context.Context, id int64, uri string) error {
+	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
+		query := "UPDATE `user` SET `avatar` = ? WHERE `user_id` = ?"
+		return conn.ExecCtx(ctx, query, uri, id)
+	})
+	return err
+}
+
+func (m *customUserModel) UpdatePasswordByUserId(ctx context.Context, data *User) error {
+	// 如果想自定义 sql 操作，要注意 go-zero 的缓存问题，比如这个更新密码的操作，如果不清楚缓存，那么登录等操作的时候就会出现新密码无法登录，旧密码可以登录的情况
+	userEmailKey := cacheUserEmailPrefix + data.Email.String
+	userPhoneKey := cacheUserPhonePrefix + data.Phone.String
+	userUserIdKey := cacheUserUserIdPrefix + strconv.FormatInt(data.UserId, 10)
+	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
+		query := "UPDATE `user` SET `password` = ? WHERE `user_id` = ?"
+		return conn.ExecCtx(ctx, query, data.Password, data.UserId)
+	}, userEmailKey, userPhoneKey, userUserIdKey)
+	return err
+	// return m.UpdateTx(ctx, data)
+
 }

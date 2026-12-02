@@ -34,7 +34,6 @@ func NewSendCaptchaLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SendC
 
 func (l *SendCaptchaLogic) SendCaptcha(req *types.SendCaptchaReq) (resp string, err error) {
 	// 发送验证码逻辑
-
 	code := utils.RandamNumber(6)                            // 生成 6 位随机验证码
 	common.Infof("发送验证码，账号: %s, 验证码: %s", req.Account, code) // 打印日志
 
@@ -54,15 +53,16 @@ func (l *SendCaptchaLogic) SendCaptcha(req *types.SendCaptchaReq) (resp string, 
 	}
 
 	if constants.PhoneRegex.MatchString(req.Account) {
+		// 有对应的验证码，提示请求过于频繁
 		if codeStr != "" {
 			return constants.SmsSendFrequentlyMsg, nil
 		}
-
+		// TODO 发送手机验证码，阿里云短信需要账号为企业认证才可使用短信功能，这里暂不实现
 	} else if constants.EmailRegex.MatchString(req.Account) {
+		// 有对应的验证码，提示请求过于频繁
 		if codeStr != "" {
 			return constants.SmsSendFrequentlyMsg, nil
 		}
-
 		// 发送邮箱验证码
 		emailErr := utils2.SendEmailCode(req.Account, code)
 		common.ThrowIfWithMsg(emailErr != nil, common.SystemError, "发送邮件验证码失败", emailErr)

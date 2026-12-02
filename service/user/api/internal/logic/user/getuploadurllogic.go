@@ -8,6 +8,7 @@ import (
 
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+	"infinitechatgo/service/user/api/internal/utils"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -27,7 +28,11 @@ func NewGetUploadUrlLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetU
 }
 
 func (l *GetUploadUrlLogic) GetUploadUrl(req *types.GetUploadUrlRequest) (resp *types.UploadUrlResponse, err error) {
-	// todo: add your logic here and delete this line
+	uploadUrl := utils.GetUploadUrl(utils.BucketName, req.FileName, utils.PictureExpireTime)
+	downloadUrl := utils.GetDownLoadUrl(utils.BucketName, req.FileName)
 
-	return
+	return &types.UploadUrlResponse{
+		UploadUrl:   uploadUrl,
+		DownloadUrl: downloadUrl,
+	}, nil
 }

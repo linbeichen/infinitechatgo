@@ -12,6 +12,7 @@ var Logger *zap.SugaredLogger
 func init() {
 	// 自动初始化执行
 	encoderConfig := zapcore.EncoderConfig{
+		// 对应信息的字段名
 		TimeKey:       "time",
 		LevelKey:      "level",
 		NameKey:       "logger",

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strconv"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"infinitechatgo/common/txctx"
 	"infinitechatgo/common/utils"
 
+	"infinitechatgo/service/user/api/internal/types"
 	"infinitechatgo/service/user/api/internal/types/constants"
 	"infinitechatgo/service/user/api/internal/types/dto"
 	"infinitechatgo/service/user/model/apply_friend"
@@ -109,6 +111,82 @@ func (fs *FriendService) AddFriend(ctx context.Context, recipient *user.User, fr
 	}
 }
 
+func (fs *FriendService) GetFriendDetails(ctx context.Context, userId string, friendId string) *types.FriendDetailVO {
+	// 校验用户ID
+	uid, err := strconv.ParseInt(userId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "用户ID格式错误")
+
+	// 校验好友ID
+	fid, err := strconv.ParseInt(friendId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "好友ID格式错误")
+
+	// 获取好友用户信息
+	friendUser, err := fs.IUserService.GetUserById(fid)
+	common.ThrowIfWithMsg(err != nil && !errors.Is(err, user.ErrNotFound), common.SystemError, "查询用户信息失败")
+	common.ThrowIfWithMsg(friendUser == nil, common.NotFoundError, "用户不存在")
+
+	// 检查用户状态
+	if friendUser.State == 1 {
+		common.ThrowIfWithMsg(true, common.ForbiddenError, "该用户已被封禁")
+	}
+	if friendUser.State == 2 {
+		common.ThrowIfWithMsg(true, common.NotFoundError, "该用户已注销")
+	}
+
+	// 构建详情 vo
+	phone := ""
+	if friendUser.Phone.Valid {
+		phone = friendUser.Phone.String
+	}
+
+	vo := &types.FriendDetailVO{
+		UserId:    strconv.FormatInt(friendUser.UserId, 10),
+		Nickname:  friendUser.Nickname,
+		Avatar:    friendUser.Avatar,
+		Email:     friendUser.Email.String,
+		Phone:     phone,
+		Signature: friendUser.Description.String,
+		Gender:    int32(friendUser.Gender),
+	}
+
+	// 填充会话ID
+	vo.SessionId = fs.findSessionBetweenUsers(ctx, uid, fid)
+
+	// 填充好友状态
+	friendRelation, err := fs.FriendModel.FindOneByUserIdFriendId(ctx, uid, fid)
+	if err == nil && friendRelation != nil {
+		vo.Status = int32(friendRelation.Status)
+	} else {
+		vo.Status = -1
+	}
+
+	return vo
+}
+
+/*
+ * 根据关键词搜索用户（手机号或者邮箱）
+ */
+func (fs *FriendService) SearchUserByKeyword(ctx context.Context, userId string, keyword string) *types.FriendDetailVO {
+	common.ThrowIfWithMsg(keyword == "", common.ParamsError, "搜索关键词不能为空")
+
+	var foundUser *user.User
+	var err error
+
+	if constants.PhoneRegex.MatchString(keyword) {
+		foundUser, err = fs.IUserService.userModel.FindOneByPhone(ctx, sql.NullString{String: keyword, Valid: true})
+	} else if constants.EmailRegex.MatchString(keyword) {
+		// FindOneByEmail(ctx, keyword)
+		foundUser, err = fs.IUserService.userModel.FindOneByEmail(ctx, sql.NullString{String: keyword, Valid: true})
+	} else {
+		common.ThrowIfWithMsg(true, common.ParamsError, "请输入有效的手机号或邮箱")
+	}
+
+	common.ThrowIfWithMsg(err != nil && !errors.Is(err, user.ErrNotFound), common.SystemError, "搜索用户失败")
+	common.ThrowIfWithMsg(foundUser == nil, common.NotFoundError, "用户不存在")
+
+	return fs.GetFriendDetails(ctx, userId, strconv.FormatInt(foundUser.UserId, 10))
+}
+
 /*
  * 发送新会话通知给申请者
  *
@@ -181,4 +259,19 @@ func (fs *FriendService) createFriendRelations(ctx context.Context, userId int64
 	})
 
 	common.ThrowIfWithMsg(err != nil, common.SystemError, "添加好友关系失败")
+}
+
+func (fs *FriendService) findSessionBetweenUsers(ctx context.Context, userId, friendId int64) string {
+	conn := fs.SqlConn
+	var sessionId int64
+	query := `SELECT us1.session_id FROM user_session us1 
+		INNER JOIN user_session us2 ON us1.session_id = us2.session_id
+		INNER JOIN session s ON us1.session_id = s.session_id
+		WHERE us1.user_id = ? AND us2.user_id = ? AND s.type = 0
+		LIMIT 1`
+	err := conn.QueryRowCtx(ctx, &sessionId, query, userId, friendId)
+	if err != nil {
+		return ""
+	}
+	return strconv.FormatInt(sessionId, 10)
 }

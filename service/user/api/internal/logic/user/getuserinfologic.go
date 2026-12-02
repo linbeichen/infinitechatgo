@@ -26,8 +26,19 @@ func NewGetUserInfoLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUs
 	}
 }
 
+/*
+ * 获取用户基本信息
+ */
 func (l *GetUserInfoLogic) GetUserInfo(req *types.UserIdRequest) (resp *types.UserInfoResponse, err error) {
-	// todo: add your logic here and delete this line
+	userInfo, err := l.svcCtx.UserModel.FindOne(l.ctx, req.UserId)
+	if err != nil {
+		logx.Errorf("查询用户信息失败: userId=%d, err=%s", req.UserId, err.Error())
+		return nil, err
+	}
 
-	return
+	return &types.UserInfoResponse{
+		UserId:   userInfo.UserId,
+		Nickname: userInfo.Nickname,
+		Avatar:   userInfo.Avatar,
+	}, nil
 }

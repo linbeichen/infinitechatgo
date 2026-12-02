@@ -61,7 +61,7 @@ func (s *UserService) EncryptPassword(password string) string {
 	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
-func (s *UserService) GetTwoToken(userId int64) dto.TwoTokens {
+func (s *UserService) GetTwoToken(userId int64) dto.TwoJwt {
 	// 踢掉旧会话（单点登录）
 	userIdStr := strconv.FormatInt(userId, 10)
 
@@ -80,11 +80,21 @@ func (s *UserService) GetTwoToken(userId int64) dto.TwoTokens {
 	s.rds.Setex(constants.RefreshTokenKeyPrefix, userIdStr, constants.RefreshTokenExpireMinutes*60)
 	s.rds.Setex(constants.UserRefreshTokenKeyPrefix, refreshToken, constants.RefreshTokenExpireMinutes*60)
 	// 用户ID 映射 当前 AccessToken
-	// s.rds.Setex(constants.UserAccessTokenKeyPrefix + userIdStr, accessToken, constants.AccessTokenExpireMinutes*60)
+	s.rds.Setex(constants.UserAccessTokenKeyPrefix+userIdStr, accessToken, constants.AccessTokenExpireMinutes*60)
 
 	common.Infof("用户: %s，accessToken: %s, refreshToken: %s", userIdStr, accessToken, refreshToken)
-	return dto.TwoTokens{
+	return dto.TwoJwt{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 	}
+}
+
+func (s *UserService) UpdateAvatar(background context.Context, id int64, uri string) {
+	err := s.userModel.UpdateAvatarByUserId(background, id, uri)
+	common.ThrowIfWithMsg(err != nil, common.OperationError, "更新头像失败")
+}
+
+func (s *UserService) UpdatePassword(u *user.User) {
+	err := s.userModel.UpdatePasswordByUserId(context.Background(), u)
+	common.ThrowIfWithMsg(err != nil, common.OperationError, "更新密码失败")
 }
