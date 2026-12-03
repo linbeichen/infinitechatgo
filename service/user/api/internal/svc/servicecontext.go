@@ -49,6 +49,7 @@ type ServiceContext struct {
 	FriendService      *service.FriendService
 	SessionService     *service.SessionService
 	UserSessionService *service.UserSessionService
+	ApplyFriendService *service.ApplyFriendService
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {

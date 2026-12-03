@@ -6,10 +6,11 @@ package contact
 import (
 	"net/http"
 
-	"github.com/zeromicro/go-zero/rest/httpx"
 	"infinitechatgo/service/user/api/internal/logic/contact"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+
+	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
 func GetUnreadApplyCountHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
@@ -21,11 +22,11 @@ func GetUnreadApplyCountHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 
 		l := contact.NewGetUnreadApplyCountLogic(r.Context(), svcCtx)
-		err := l.GetUnreadApplyCount(&req)
+		resp, err := l.GetUnreadApplyCount(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 		} else {
-			httpx.Ok(w)
+			httpx.OkJsonCtx(r.Context(), w, resp)
 		}
 	}
 }

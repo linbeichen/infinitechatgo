@@ -20,6 +20,7 @@ type (
 		InsertTx(ctx context.Context, data *Friend) (sql.Result, error)
 		UpdateTx(ctx context.Context, data *Friend) error
 		DeleteTx(ctx context.Context, id int64) error
+		FindListByUserId(ctx context.Context, userId int64) ([]*Friend, error)
 	}
 
 	customFriendModel struct {
@@ -61,4 +62,17 @@ func (m *customFriendModel) DeleteTx(ctx context.Context, id int64) error {
 		return err
 	}
 	return m.Delete(ctx, id)
+}
+
+// 根据 userId 查询好友关系列表（不含已删除）
+func (m *customFriendModel) FindListByUserId(ctx context.Context, userId int64) ([]*Friend, error) {
+	var resp []*Friend
+	query := fmt.Sprintf("Select %s from %s where `user_id` = ? and `status` != 2 order by `created_time` desc", friendRows, m.table)
+
+	if session := txctx.GetSession(ctx); session != nil {
+		err := session.QueryRowCtx(ctx, &resp, query, userId)
+		return resp, err
+	}
+	err := m.CachedConn.QueryRowNoCacheCtx(ctx, &resp, query, userId)
+	return resp, err
 }

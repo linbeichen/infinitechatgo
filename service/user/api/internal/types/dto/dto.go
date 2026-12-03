@@ -34,3 +34,22 @@ type BalanceLogDTO struct {
 	// 时间
 	Time string `json:"time"`
 }
+
+type FriendDTO struct {
+	UserId    string `json:"userId"`
+	Nickname  string `json:"nickname"`
+	Avatar    string `json:"avatar"`
+	Signature string `json:"signature"`
+	Status    int64  `json:"status"`
+	SessionId string `json:"sessionId"`
+}
+
+type ApplyFriendDTO struct {
+	UserId     string `json:"userId"`
+	Nickname   string `json:"nickname"`
+	Avatar     string `json:"avatar"`
+	Msg        string `json:"msg"`
+	Status     int64  `json:"status"`
+	Time       string `json:"time"`
+	IsReceiver int    `json:"isReceiver"` // 0:我是发送者 1:我是接收者
+}

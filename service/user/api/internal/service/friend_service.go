@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"infinitechatgo/common/common"
+	dto2 "infinitechatgo/common/model/dto"
 	"infinitechatgo/common/txctx"
 	"infinitechatgo/common/utils"
 
@@ -109,6 +111,71 @@ func (fs *FriendService) AddFriend(ctx context.Context, recipient *user.User, fr
 		SessionName: applicant.Nickname,
 		Avatar:      applicant.Avatar,
 	}
+}
+
+/*
+ * 获取好友列表（分页 + 关键字搜索）
+ */
+func (fs *FriendService) GetFriends(ctx context.Context, userId string, pageNum, pageSize int32, key string) *dto2.PageResponse[dto.FriendDTO] {
+	uid, err := strconv.ParseInt(userId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "用户ID格式错误")
+	common.ThrowIfWithMsg(uid <= 0, common.ParamsError, "用户ID无效")
+
+	// 1. 查询好友关系列表
+	friendList, err := fs.FriendModel.FindListByUserId(ctx, uid)
+	common.ThrowIfWithMsg(err != nil, common.SystemError, "查询好友关系列表失败", err)
+
+	if len(friendList) == 0 {
+		return dto2.NewPageResponseFromAll([]dto.FriendDTO{}, int(pageNum), int(pageSize))
+	}
+
+	// 2. 获取好友ID 列表
+	friendIds := make([]int64, 0, len(friendList))
+	friendRelationMap := make(map[int64]*friend.Friend)
+	for _, f := range friendList {
+		friendIds = append(friendIds, f.FriendId)
+		friendRelationMap[f.FriendId] = f
+	}
+
+	// 3. 查询好友用户信息
+	var friendDTOList []dto.FriendDTO
+	for _, fid := range friendIds {
+		u, err := fs.IUserService.GetUserById(fid)
+		if err != nil || u == nil {
+			continue
+		}
+
+		// 关键字过滤
+		if key != "" {
+			nickname := u.Nickname
+			phone := ""
+			if u.Phone.Valid {
+				phone = u.Phone.String
+			}
+			uidStr := strconv.FormatInt(u.UserId, 10)
+			if !strings.Contains(nickname, key) && !strings.Contains(phone, key) && !strings.Contains(uidStr, key) {
+				continue
+			}
+		}
+		rel := friendRelationMap[fid]
+		status := int64(-1)
+		if rel != nil {
+			status = rel.Status
+		}
+
+		// 查询会话ID
+		sessionId := fs.findSessionBetweenUsers(ctx, uid, fid)
+
+		friendDTOList = append(friendDTOList, dto.FriendDTO{
+			UserId:    strconv.FormatInt(u.UserId, 10),
+			Nickname:  u.Nickname,
+			Avatar:    u.Avatar,
+			Status:    status,
+			SessionId: sessionId,
+		})
+	}
+
+	return dto2.NewPageResponseFromAll(friendDTOList, int(pageNum), int(pageSize))
 }
 
 func (fs *FriendService) GetFriendDetails(ctx context.Context, userId string, friendId string) *types.FriendDetailVO {

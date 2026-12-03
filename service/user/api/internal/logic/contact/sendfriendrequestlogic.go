@@ -5,7 +5,9 @@ package contact
 
 import (
 	"context"
+	"strconv"
 
+	"infinitechatgo/common/common"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
 
@@ -27,6 +29,13 @@ func NewSendFriendRequestLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *SendFriendRequestLogic) SendFriendRequest(req *types.SendFriendRequestReq) (resp bool, err error) {
+	senderId, err := strconv.ParseInt(req.UserId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "发送者用户ID格式错误")
 
-	return
+	receiverId, err := strconv.ParseInt(req.ReceiveuserId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "接收者用户ID格式错误")
+
+	applyFriendId := l.svcCtx.ApplyFriendService.SendFriendRequest(l.ctx, senderId, receiverId, req.Msg)
+
+	return applyFriendId > 0, nil
 }

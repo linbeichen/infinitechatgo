@@ -6,8 +6,10 @@ package contact
 import (
 	"context"
 
+	dto2 "infinitechatgo/common/model/dto"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+	"infinitechatgo/service/user/api/internal/types/dto"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -26,8 +28,7 @@ func NewGetApplyListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetA
 	}
 }
 
-func (l *GetApplyListLogic) GetApplyList(req *types.GetApplyListReq) error {
-	// todo: add your logic here and delete this line
-
-	return nil
+func (l *GetApplyListLogic) GetApplyList(req *types.GetApplyListReq) (resp *dto2.PageResponse[dto.ApplyFriendDTO], err error) {
+	resp = l.svcCtx.ApplyFriendService.GetReceivedRequestsWithUserInfo(l.ctx, req.UserId, req.PageNum, req.PageSize)
+	return resp, nil
 }

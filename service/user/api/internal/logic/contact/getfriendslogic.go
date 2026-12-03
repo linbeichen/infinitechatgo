@@ -6,8 +6,11 @@ package contact
 import (
 	"context"
 
+	dto2 "infinitechatgo/common/model/dto"
+
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+	"infinitechatgo/service/user/api/internal/types/dto"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -26,8 +29,8 @@ func NewGetFriendsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetFri
 	}
 }
 
-func (l *GetFriendsLogic) GetFriends(req *types.GetFriendsReq) error {
-	// todo: add your logic here and delete this line
+func (l *GetFriendsLogic) GetFriends(req *types.GetFriendsReq) (resp *dto2.PageResponse[dto.FriendDTO], err error) {
+	resp = l.svcCtx.FriendService.GetFriends(l.ctx, req.UserId, req.PageNum, req.PageSize, req.Key)
 
-	return nil
+	return resp, nil
 }
