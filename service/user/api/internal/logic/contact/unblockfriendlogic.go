@@ -5,6 +5,9 @@ package contact
 
 import (
 	"context"
+	"strconv"
+
+	"infinitechatgo/common/common"
 
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
@@ -27,7 +30,13 @@ func NewUnblockFriendLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Unb
 }
 
 func (l *UnblockFriendLogic) UnblockFriend(req *types.UserIdAndReceiveuserIdReq) (resp bool, err error) {
-	// todo: add your logic here and delete this line
+	userId, err := strconv.ParseInt(req.UserId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "用户ID格式错误")
 
-	return
+	friendId, err := strconv.ParseInt(req.ReceiveuserId, 10, 64)
+	common.ThrowIfWithMsg(err != nil, common.ParamsError, "好友ID格式错误")
+
+	resp = l.svcCtx.FriendService.UnblockFriend(l.ctx, userId, friendId)
+
+	return resp, nil
 }

@@ -27,6 +27,8 @@ type (
 		FindPageByUserIdWithPagination(ctx context.Context, userId int64, pageNum, pageSize int32) ([]*ApplyFriend, int64, error)
 		CountByReceiverAndStatus(ctx context.Context, receiverId, status int64) (int64, error)
 		UpdateStatusBySenderIdsAndReceiverId(ctx context.Context, receieverId int64, senderIds []int64, fromStatus, toStatus int64) (int64, error)
+		DeleteByBothDirectionsTx(ctx context.Context, userId, friendId int64) error
+		DeleteByBothDirections(ctx context.Context, userId, friendId int64) error
 	}
 
 	// 生成层的自定义扩展实现
@@ -87,6 +89,22 @@ func (m *customApplyFriendModel) CountByReceiverAndStatus(ctx context.Context, r
 	err := m.QueryRowNoCacheCtx(ctx, &count, query, receiverId, status)
 
 	return count, err
+}
+
+// 双向删除好友申请记录
+func (m *customApplyFriendModel) DeleteByBothDirectionsTx(ctx context.Context, userId, friendId int64) error {
+	if session := txctx.GetSession(ctx); session != nil {
+		query := fmt.Sprintf("delete from %s where (`sender_id` = ? and `receiver_id` = ?) or (`sender_id` = ? and `receiver_id` = ?)", m.table)
+		_, err := session.ExecCtx(ctx, query, userId, friendId, friendId, userId)
+		return err
+	}
+	return m.DeleteByBothDirections(ctx, userId, friendId)
+}
+
+func (m *customApplyFriendModel) DeleteByBothDirections(ctx context.Context, userId, friendId int64) error {
+	query := fmt.Sprintf("delete from %s where (`sender_id` = ? and `receiver_id` = ?) or (`sender_id` = ? and `receiver_id` = ?)", m.table)
+	_, err := m.ExecNoCacheCtx(ctx, query, userId, friendId, friendId, userId)
+	return err
 }
 
 // 分页查询与某用户相关的好友申请（发送或接收）

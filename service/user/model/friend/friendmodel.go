@@ -21,6 +21,9 @@ type (
 		UpdateTx(ctx context.Context, data *Friend) error
 		DeleteTx(ctx context.Context, id int64) error
 		FindListByUserId(ctx context.Context, userId int64) ([]*Friend, error)
+		DeleteByBothDirectionsTx(ctx context.Context, usserId, friendId int64) error
+		DeleteByBothDirections(ctx context.Context, userId, friendId int64) error
+		UpdateStatusByUserIdFriendId(ctx context.Context, userId, friendId, status int64) error
 	}
 
 	customFriendModel struct {
@@ -75,4 +78,47 @@ func (m *customFriendModel) FindListByUserId(ctx context.Context, userId int64) 
 	}
 	err := m.CachedConn.QueryRowNoCacheCtx(ctx, &resp, query, userId)
 	return resp, err
+}
+
+// 双向删除好友关系
+func (m *customFriendModel) DeleteByBothDirections(ctx context.Context, userId, friendId int64) error {
+	query := fmt.Sprintf("delete from %s where (`user_id` = ? and `friend_id` = ?) or (`user_id` = ? and `friend_id` = ?)", m.table)
+	//执行删除操作
+	_, err := m.ExecNoCacheCtx(ctx, query, userId, friendId, friendId, userId)
+
+	// 清空缓存
+	keyA := fmt.Sprintf("%s%v:%v", cacheFriendUserIdFriendIdPrefix, userId, friendId)
+	keyB := fmt.Sprintf("%s%v:%v", cacheFriendUserIdFriendIdPrefix, friendId, userId)
+	_ = m.DelCacheCtx(ctx, keyA, keyB)
+
+	// 返回执行结果与错误
+	return err
+}
+
+// 双向删除好友关系（事务）
+func (m *customFriendModel) DeleteByBothDirectionsTx(ctx context.Context, userId, friendId int64) error {
+	// 从上下文获取事务会话对象，判断当前是否处在事务中
+	if session := txctx.GetSession(ctx); session != nil {
+		// 拼接删除SQL
+		// 条件1: user_id=当前用户、friend_id=好友
+		// 条件2: user_id=好友、friend_id=当前用户
+
+		query := fmt.Sprintf("delete from %s where (`user_id` = ? and `friend_id` = ?) or (`user_id` = ? and `friend_id` = ?)", m.table)
+		_, err := session.ExecCtx(ctx, query, userId, friendId, friendId, userId)
+		return err
+	}
+
+	// 无事务时，降级调用非事务版删除办法
+	return m.DeleteByBothDirections(ctx, userId, friendId)
+}
+
+// 按 userId 和 friendId 更新好友关系状态
+func (m *customFriendModel) UpdateStatusByUserIdFriendId(ctx context.Context, userId, friendId, status int64) error {
+	// 清除缓存key
+	friendUserIdFriendIdKey := fmt.Sprintf("%s%v:%v", cacheFriendUserIdFriendIdPrefix, userId, friendId)
+	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
+		query := fmt.Sprintf("update %s set `status` = ?, `updated_time` = now() where `user_id` = ? and `friend_id` = ?", m.table)
+		return conn.ExecCtx(ctx, query, status, userId, friendId)
+	}, friendUserIdFriendIdKey)
+	return err
 }

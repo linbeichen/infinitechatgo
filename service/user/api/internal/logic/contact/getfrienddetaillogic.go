@@ -27,7 +27,7 @@ func NewGetFriendDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 }
 
 func (l *GetFriendDetailLogic) GetFriendDetail(req *types.GetFriendDetailReq) (resp *types.FriendDetailVO, err error) {
-	// todo: add your logic here and delete this line
+	resp = l.svcCtx.FriendService.GetFriendDetails(l.ctx, req.UserId, req.FriendId)
 
-	return
+	return resp, nil
 }

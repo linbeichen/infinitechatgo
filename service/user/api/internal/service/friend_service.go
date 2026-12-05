@@ -113,6 +113,55 @@ func (fs *FriendService) AddFriend(ctx context.Context, recipient *user.User, fr
 	}
 }
 
+// 拉黑好友
+func (fs *FriendService) BlockFriend(ctx context.Context, userId, friendId int64) bool {
+	// 校验 userId 和 friendId
+	common.ThrowIfWithMsg(userId <= 0, common.ParamsError, "用户ID无效")
+	common.ThrowIfWithMsg(friendId <= 0, common.ParamsError, "好友ID无效")
+
+	// 1. 检查好友关系
+	friendRelation, err := fs.FriendModel.FindOneByUserIdFriendId(ctx, userId, friendId)
+	common.ThrowIfWithMsg(err != nil && !errors.Is(err, friend.ErrNotFound), common.SystemError, "查询好友关系失败")
+	common.ThrowIfWithMsg(friendRelation == nil, common.NotFoundError, "好友关系不存在")
+	common.ThrowIfWithMsg(friendRelation.UserId != userId, common.NoAuthError, "无权操作")
+
+	// 2. 更新状态为拉黑
+	err = fs.FriendModel.UpdateStatusByUserIdFriendId(ctx, userId, friendId, constants.Blocked.Code)
+	common.ThrowIfWithMsg(err != nil, common.SystemError, "拉黑好友失败")
+
+	// 3. 清缓存
+	fs.evictFriendCache(userId, friendId)
+	return true
+}
+
+/*
+ * 删除好友
+ */
+func (fs *FriendService) DeleteFriend(ctx context.Context, userId, friendId int64) bool {
+	common.ThrowIfWithMsg(userId <= 0, common.ParamsError, "用户ID无效")
+	common.ThrowIfWithMsg(friendId <= 0, common.ParamsError, "好友ID无效")
+
+	err := txctx.WithTransaction(ctx, fs.SqlConn, func(ctx context.Context) error {
+		// 1. 双向删除好友申请记录
+		if err := fs.FriendModel.DeleteByBothDirectionsTx(ctx, userId, friendId); err != nil {
+			return err
+		}
+
+		// 2. 双向删除好友关系
+		if err := fs.FriendModel.DeleteByBothDirectionsTx(ctx, userId, friendId); err != nil {
+			return err
+		}
+		// 3. 删除会话记录（查找并删除共同的单聊对话）
+		fs.deleteSessionRecords(ctx, userId, friendId)
+		return nil
+	})
+
+	common.ThrowIfWithMsg(err != nil, common.SystemError, "删除好友失败")
+	// 4. 清除好友关系缓存
+	fs.evictFriendCache(userId, friendId)
+	return true
+}
+
 /*
  * 获取好友列表（分页 + 关键字搜索）
  */
@@ -341,4 +390,66 @@ func (fs *FriendService) findSessionBetweenUsers(ctx context.Context, userId, fr
 		return ""
 	}
 	return strconv.FormatInt(sessionId, 10)
+}
+
+// 清除双向好友关系缓存
+func (fs *FriendService) evictFriendCache(userId, friendId int64) {
+	if fs.rds == nil {
+		return
+	}
+
+	key1 := constants.FriendStatusKeyPrefix + strconv.FormatInt(userId, 10) + ":" + strconv.FormatInt(friendId, 10)
+	key2 := constants.FriendStatusKeyPrefix + strconv.FormatInt(friendId, 10) + ":" + strconv.FormatInt(userId, 10)
+
+	fs.rds.Del(key1)
+	fs.rds.Del(key2)
+}
+
+// 删除两个用户间的单聊会话记录
+func (fs *FriendService) deleteSessionRecords(ctx context.Context, userId, friendId int64) {
+	conn := fs.SqlConn
+	// 查找共同的单聊会话ID
+	var sessionIds []int64
+	query := `SELECT us1.session_id FROM user_session us1
+		INNER JOIN user_session us2 ON us1.session_id = us2.session_id
+		INNER JOIN session s ON us1.session_id = s.session_id
+		WHERE us1.user_id = ? AND us2.user_id = ? AND s.type = 0`
+
+	if session := txctx.GetSession(ctx); session != nil {
+		_ = session.QueryRowsCtx(ctx, &sessionIds, query, userId, friendId)
+		if len(sessionIds) > 0 {
+			for _, sid := range sessionIds {
+				_, _ = session.ExecCtx(ctx, "delete from `user_session` where `session_id` = ?", sid)
+				_, _ = session.ExecCtx(ctx, "delete from `session` where `id` = ?", sid)
+			}
+		}
+	} else {
+		_ = conn.QueryRowsCtx(ctx, &sessionIds, query, userId, friendId)
+		if len(sessionIds) > 0 {
+			for _, sid := range sessionIds {
+				_, _ = conn.ExecCtx(ctx, "delete from `user_session` where `session_id` = ?", sid)
+				_, _ = conn.ExecCtx(ctx, "delete from `session` where `id` = ?", sid)
+			}
+		}
+	}
+}
+
+func (fs *FriendService) UnblockFriend(ctx context.Context, userId, friendId int64) bool {
+	common.ThrowIfWithMsg(userId <= 0, common.ParamsError, "用户ID无效")
+	common.ThrowIfWithMsg(friendId <= 0, common.ParamsError, "好友ID无效")
+
+	// 1. 检查好友关系
+	friendRelation, err := fs.FriendModel.FindOneByUserIdFriendId(ctx, userId, friendId)
+	common.ThrowIfWithMsg(err != nil && !errors.Is(err, friend.ErrNotFound), common.SystemError, "查询好友关系失败")
+	common.ThrowIfWithMsg(friendRelation == nil, common.NotFoundError, "好友关系不存在")
+	common.ThrowIfWithMsg(friendRelation.UserId != userId, common.NoAuthError, "无权操作")
+	common.ThrowIfWithMsg(friendRelation.Status != constants.Blocked.Code, common.OperationError, "该好友未被拉黑")
+
+	// 2. 更新状态为正常
+	err = fs.FriendModel.UpdateStatusByUserIdFriendId(ctx, userId, friendId, constants.Normal.Code)
+	common.ThrowIfWithMsg(err != nil, common.SystemError, "取消拉黑失败")
+
+	// 3. 清缓存
+	fs.evictFriendCache(userId, friendId)
+	return true
 }

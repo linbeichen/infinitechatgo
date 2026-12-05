@@ -5,7 +5,9 @@ package contact
 
 import (
 	"context"
+	"strconv"
 
+	"infinitechatgo/common/common"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
 
@@ -27,7 +29,13 @@ func NewDeleteFriendLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Dele
 }
 
 func (l *DeleteFriendLogic) DeleteFriend(req *types.UserIdAndReceiveuserIdReq) (resp bool, err error) {
-	// todo: add your logic here and delete this line
+	userId, e := strconv.ParseInt(req.UserId, 10, 64)
+	common.ThrowIfWithMsg(e != nil, common.ParamsError, "用户ID格式错误")
 
-	return
+	friendId, e := strconv.ParseInt(req.ReceiveuserId, 10, 64)
+	common.ThrowIfWithMsg(e != nil, common.ParamsError, "好友ID格式错误")
+
+	result := l.svcCtx.FriendService.DeleteFriend(l.ctx, userId, friendId)
+
+	return result, nil
 }
