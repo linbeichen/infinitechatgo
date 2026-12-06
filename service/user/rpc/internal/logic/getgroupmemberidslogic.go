@@ -24,7 +24,12 @@ func NewGetGroupMemberIdsLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *GetGroupMemberIdsLogic) GetGroupMemberIds(in *user.SessionIdReq) (*user.GroupMemberIdsResp, error) {
-	// todo: add your logic here and delete this line
+	memberIds, err := l.svcCtx.UserSessionModel.FindMemberIdsBySessionId(l.ctx, in.SessionId)
+	if err != nil {
+		return nil, err
+	}
 
-	return &user.GroupMemberIdsResp{}, nil
+	return &user.GroupMemberIdsResp{
+		UserIds: memberIds,
+	}, nil
 }

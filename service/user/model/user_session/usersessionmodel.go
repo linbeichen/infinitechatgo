@@ -18,6 +18,7 @@ type (
 		InsertTx(ctx context.Context, data *UserSession) (sql.Result, error)
 		UpdateTx(ctx context.Context, data *UserSession) error
 		DeleteTx(ctx context.Context, userId int64, sessionId int64) error
+		FindMemberIdsBySessionId(ctx context.Context, sessionId int64) ([]int64, error)
 	}
 
 	customUserSessionModel struct {
@@ -58,4 +59,26 @@ func (m *customUserSessionModel) DeleteTx(ctx context.Context, userId int64, ses
 		return err
 	}
 	return m.Delete(ctx, userId, sessionId)
+}
+
+// 查询某个会话下所有正常状态成员的 UserId
+func (m *customUserSessionModel) FindMemberIdsBySessionId(ctx context.Context, sessionId int64) ([]int64, error) {
+	// 查询所有正常状态成员的 UserId
+	query := fmt.Sprintf("select `user_id` from %s where `session_id` = ? and `status` = 0", m.table)
+
+	var members []struct {
+		UserId int64 `db:"user_id"`
+	}
+
+	err := m.QueryRowNoCacheCtx(ctx, members, query, sessionId)
+	if err != nil {
+		return nil, err
+	}
+
+	// 提取 userId 列表
+	userIds := make([]int64, 0, len(members))
+	for _, m := range members {
+		userIds = append(userIds, m.UserId)
+	}
+	return userIds, nil
 }

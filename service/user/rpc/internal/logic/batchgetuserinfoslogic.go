@@ -24,7 +24,22 @@ func NewBatchGetUserInfosLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *BatchGetUserInfosLogic) BatchGetUserInfos(in *user.BatchGetUserInfosReq) (*user.BatchGetUserInfosResp, error) {
-	// todo: add your logic here and delete this line
+	if len(in.UserIds) == 0 {
+		return &user.BatchGetUserInfosResp{}, nil
+	}
 
-	return &user.BatchGetUserInfosResp{}, nil
+	users := make([]*user.BatchUserInfoItem, 0, len(in.UserIds))
+	for _, userId := range in.UserIds {
+		u, err := l.svcCtx.UserModel.FindOne(l.ctx, userId)
+		if err != nil || u == nil {
+			continue
+		}
+		users = append(users, &user.BatchUserInfoItem{
+			UserId:   u.UserId,
+			Nickname: u.Nickname,
+			Avatar:   u.Avatar,
+		})
+	}
+
+	return &user.BatchGetUserInfosResp{Users: users}, nil
 }

@@ -24,7 +24,31 @@ func NewValidateGroupMessageLogic(ctx context.Context, svcCtx *svc.ServiceContex
 }
 
 func (l *ValidateGroupMessageLogic) ValidateGroupMessage(in *user.ValidateGroupMessageReq) (*user.MessageValidateResp, error) {
-	// todo: add your logic here and delete this line
+	senderId := in.SenderId
+	sessionId := in.SessionId
 
-	return &user.MessageValidateResp{}, nil
+	// 校验用户状态
+	sender, err := l.svcCtx.UserModel.FindOne(l.ctx, senderId)
+	if err != nil || sender == nil || sender.State != 0 {
+		return &user.MessageValidateResp{
+			Allowed:      false,
+			RejectReason: "SENDER_DISABLED",
+			ErrorCode:    91006,
+		}, nil
+
+	}
+
+	// 校验用户会话状态
+	userSession, err := l.svcCtx.UserSessionModel.FindOne(l.ctx, senderId, sessionId)
+	if err != nil || userSession == nil {
+		return &user.MessageValidateResp{
+			Allowed:      false,
+			RejectReason: "NOT_GROUP_MEMBER",
+			ErrorCode:    91005,
+		}, nil
+	}
+
+	return &user.MessageValidateResp{
+		Allowed: true,
+	}, nil
 }

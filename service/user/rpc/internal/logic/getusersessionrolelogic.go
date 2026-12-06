@@ -24,7 +24,12 @@ func NewGetUserSessionRoleLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 }
 
 func (l *GetUserSessionRoleLogic) GetUserSessionRole(in *user.UserSessionRoleReq) (*user.UserSessionRoleResp, error) {
-	// todo: add your logic here and delete this line
+	userSession, err := l.svcCtx.UserSessionModel.FindOne(l.ctx, in.UserId, in.SessionId)
+	if err != nil {
+		return nil, err
+	}
 
-	return &user.UserSessionRoleResp{}, nil
+	return &user.UserSessionRoleResp{
+		Role: int32(userSession.Role),
+	}, nil
 }
