@@ -6,10 +6,11 @@ package group
 import (
 	"net/http"
 
-	"github.com/zeromicro/go-zero/rest/httpx"
 	"infinitechatgo/service/user/api/internal/logic/group"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+
+	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
 func GetGroupMemberCountHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
@@ -21,11 +22,11 @@ func GetGroupMemberCountHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 
 		l := group.NewGetGroupMemberCountLogic(r.Context(), svcCtx)
-		err := l.GetGroupMemberCount(&req)
+		resp, err := l.GetGroupMemberCount(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 		} else {
-			httpx.Ok(w)
+			httpx.OkJsonCtx(r.Context(), w, resp)
 		}
 	}
 }

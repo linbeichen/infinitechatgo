@@ -27,7 +27,7 @@ func NewExitGroupLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ExitGro
 }
 
 func (l *ExitGroupLogic) ExitGroup(req *types.GroupExitRequestDTO) (resp bool, err error) {
-	// todo: add your logic here and delete this line
+	resp = l.svcCtx.GroupService.ExitGroup(l.ctx, req)
 
-	return
+	return resp, nil
 }

@@ -50,6 +50,7 @@ type ServiceContext struct {
 	SessionService     *service.SessionService
 	UserSessionService *service.UserSessionService
 	ApplyFriendService *service.ApplyFriendService
+	GroupService       *service.GroupService
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -87,6 +88,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	sessionService := service.NewSessionService(sessionModel, rds)
 	userSessionService := service.NewUserSessionService(userSessionModel, rds, conn)
 	friendService := service.NewFriendService(userService, sessionService, userSessionService, friendModel, applyFriendModel, rds, conn, notificationService)
+	applyFriendService := service.NewApplyFriendService(applyFriendModel, friendModel, friendService, userService, notificationService, rds, conn)
+	groupService := service.NewGroupService(userService, friendModel, sessionModel, userSessionModel, notificationService, conn)
 
 	return &ServiceContext{
 		Config: c,
@@ -110,6 +113,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		FriendService:      friendService,
 		SessionService:     sessionService,
 		UserSessionService: userSessionService,
+		ApplyFriendService: applyFriendService,
+		GroupService:       groupService,
 
 		// Kafka 相关
 		KafkaPusherManager:  pusherManager,

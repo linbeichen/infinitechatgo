@@ -6,8 +6,13 @@ package group
 import (
 	"context"
 
+	dto2 "infinitechatgo/common/model/dto"
+
+	"infinitechatgo/service/user/api/internal/service"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
+
+	// "infinitechatgo/service/user/api/internal/types/dto"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -26,8 +31,8 @@ func NewGetGroupMembersLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 	}
 }
 
-func (l *GetGroupMembersLogic) GetGroupMembers(req *types.GetGroupMembersReq) error {
-	// todo: add your logic here and delete this line
+func (l *GetGroupMembersLogic) GetGroupMembers(req *types.GetGroupMembersReq) (resp *dto2.PageResponse[service.GroupMemberDTO], err error) {
+	resp = l.svcCtx.GroupService.GetGroupMembers(l.ctx, req.SessionId, req.PageNum, req.PageSize)
 
-	return nil
+	return resp, nil
 }

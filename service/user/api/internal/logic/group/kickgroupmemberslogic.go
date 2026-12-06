@@ -27,7 +27,6 @@ func NewKickGroupMembersLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *KickGroupMembersLogic) KickGroupMembers(req *types.KickGroupMembersRequest) (resp *types.KickGroupMembersResponse, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+	resp = l.svcCtx.GroupService.KickGroupMembers(l.ctx, req)
+	return resp, nil
 }

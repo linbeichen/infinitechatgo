@@ -6,6 +6,7 @@ package group
 import (
 	"context"
 
+	"infinitechatgo/service/user/api/internal/service"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
 
@@ -26,8 +27,8 @@ func NewCreateGroupLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Creat
 	}
 }
 
-func (l *CreateGroupLogic) CreateGroup(req *types.CreateGroupRequest) error {
-	// todo: add your logic here and delete this line
+func (l *CreateGroupLogic) CreateGroup(req *types.CreateGroupRequest) (resp *service.CreateGroupResponse, err error) {
+	resp = l.svcCtx.GroupService.CreateGroup(l.ctx, req)
 
-	return nil
+	return resp, nil
 }

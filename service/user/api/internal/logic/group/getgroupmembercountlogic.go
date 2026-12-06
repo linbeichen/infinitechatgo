@@ -26,8 +26,7 @@ func NewGetGroupMemberCountLogic(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 }
 
-func (l *GetGroupMemberCountLogic) GetGroupMemberCount(req *types.SessionIdPathReq) error {
-	// todo: add your logic here and delete this line
-
-	return nil
+func (l *GetGroupMemberCountLogic) GetGroupMemberCount(req *types.SessionIdPathReq) (resp map[string]int, err error) {
+	count := l.svcCtx.GroupService.GetGroupMemberCount(l.ctx, req.SessionId)
+	return map[string]int{"memberCount": count}, nil
 }

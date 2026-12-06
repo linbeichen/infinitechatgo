@@ -6,6 +6,9 @@ package group
 import (
 	"context"
 
+	dto2 "infinitechatgo/common/model/dto"
+
+	"infinitechatgo/service/user/api/internal/service"
 	"infinitechatgo/service/user/api/internal/svc"
 	"infinitechatgo/service/user/api/internal/types"
 
@@ -26,8 +29,7 @@ func NewGetUserGroupsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Get
 	}
 }
 
-func (l *GetUserGroupsLogic) GetUserGroups(req *types.GetUserGroupsReq) error {
-	// todo: add your logic here and delete this line
-
-	return nil
+func (l *GetUserGroupsLogic) GetUserGroups(req *types.GetUserGroupsReq) (resp *dto2.PageResponse[service.UserGroupDTO], err error) {
+	resp = l.svcCtx.GroupService.GetUserGroups(l.ctx, req.UserId, req.PageNum, req.PageSize)
+	return resp, nil
 }
