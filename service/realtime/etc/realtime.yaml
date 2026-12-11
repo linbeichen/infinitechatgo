@@ -1,0 +1,31 @@
+Name: realtime
+Host: 0.0.0.0
+Port: 8102
+
+Redis:
+    Host: localhost:6379
+    Pass:""
+    Type: node
+
+WebSocket:
+    Port: 9101
+    Path: /ws/chat
+
+Kafka:
+    Brokers:
+        - "localhost:9092"
+    MessageConsumerGroup: "infinite-chat-push-group-9"
+    NotificationConsumerGroup: "system-notification-consumer-group"
+
+Etcd:
+    Endpoints:
+        - localhost:2379
+    Prefix: /services/realtimeservice
+    PublicIP: localhost
+
+# User RPC 客户端配置
+UserRpc:
+    Etcd:
+        Hosts:
+            - localhost:2379
+        Key: user.rpc
